@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyMate - AI-Powered PDF Q&A System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #912351 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(68, 22, 22, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 1200px;
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+        }
+
+        .upload-section {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section.has-content {
+            padding: 20px 40px;
+        }
+
+        .upload-area {
+            border: 3px dashed #4facfe;
+            border-radius: 15px;
+            padding: 40px;
+            background: linear-gradient(135deg, #f8f9ff 0%, #e8f4fd 100%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-area:hover {
+            border-color: #00f2fe;
+            background: linear-gradient(135deg, #e8f4fd 0%, #d4eaff 100%);
+            transform: translateY(-2px);
+        }
+
+        .upload-area.dragover {
+            border-color: #00f2fe;
+            background: linear-gradient(135deg, #d4eaff 0%, #b8e0ff 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3em;
+            color: #4facfe;
+            margin-bottom: 20px;
+        }
+
+        .upload-text h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+
+        .upload-text p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            color: rgb(87, 82, 82);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.4);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .qa-section {
+            flex: 1;
+            padding: 0;
+            display: none;
+        }
+
+        .qa-section.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .document-info {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .doc-details h3 {
+            margin-bottom: 5px;
+        }
+
+        .doc-details p {
+            opacity: 0.9;
+            font-size: 0.9em;
+        }
+
+        .qa-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 40px;
+        }
+
+        .question-input-area {
+            margin-bottom: 30px;
+        }
+
+        .question-input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 1.1em;
+            outline: none;
+            transition: all 0.3s ease;
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .question-input:focus {
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .answers-section {
+            flex: 1;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .answer-item {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #4facfe;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .question {
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .answer {
+            color: #555;
+            line-height: 1.6;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .confidence-score {
+            margin-top: 15px;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .confidence-bar {
+            background: #e0e0e0;
+            height: 6px;
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
+            transition: width 0.8s ease;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #e0e0e0;
+            border-top: 2px solid #4facfe;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .suggested-questions {
+            margin-top: 20px;
+        }
+
+        .suggested-questions h4 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .suggestion-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .suggestion-chip {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .suggestion-chip:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .error-message {
+            background: linear-gradient(45deg, #ff6b6b 0%, #ff8e8e 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px;
+        }
+
+        .empty-state-icon {
+            font-size: 3em;
+            color: #ccc;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                min-height: 90vh;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .upload-section, .qa-container {
+                padding: 20px;
+            }
+            
+            .document-info {
+                flex-direction: column;
+                text-align: center;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 StudyMate</h1>
+            <p>Your AI-Powered Study Companion - Upload PDFs and Ask Questions!</p>
+        </div>
+
+        <div class="main-content">
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-area" id="uploadArea">
+                    <div class="upload-icon">📄</div>
+                    <div class="upload-text">
+                        <h3>Upload Your Study Material</h3>
+                        <p>Drag and drop your PDF file here, or click to browse</p>
+                        <button class="btn" onclick="document.getElementById('fileInput').click()">
+                            Choose PDF File
+                        </button>
+                    </div>
+                    <input type="file" id="fileInput" class="file-input" accept=".pdf">
+                </div>
+            </div>
+
+            <div class="qa-section" id="qaSection">
+                <div class="document-info" id="documentInfo">
+                    <div class="doc-details">
+                        <h3 id="docName">Document Name</h3>
+                        <p id="docStats">Pages: 0 | Extracted: 0 characters</p>
+                    </div>
+                    <button class="btn" onclick="resetApp()">Upload New PDF</button>
+                </div>
+
+                <div class="qa-container">
+                    <div class="question-input-area">
+                        <textarea 
+                            id="questionInput" 
+                            class="question-input" 
+                            placeholder="Ask any question about your document..."
+                            rows="2"
+                        ></textarea>
+                        <div class="input-actions">
+                            <button class="btn" onclick="askQuestion()" id="askBtn">Ask Question</button>
+                            <button class="btn" onclick="clearQuestions()" style="background: linear-gradient(45deg, #ff6b6b 0%, #ff8e8e 100%);">Clear All</button>
+                        </div>
+                    </div>
+
+                    <div class="suggested-questions" id="suggestedQuestions">
+                        <h4>💡 Suggested Questions:</h4>
+                        <div class="suggestion-chips">
+                            <button class="suggestion-chip" onclick="askSuggested('What are the main topics covered in this document?')">Main Topics</button>
+                            <button class="suggestion-chip" onclick="askSuggested('Can you summarize the key points?')">Key Points</button>
+                            <button class="suggestion-chip" onclick="askSuggested('What are the important definitions mentioned?')">Definitions</button>
+                            <button class="suggestion-chip" onclick="askSuggested('Create practice questions from this content')">Practice Questions</button>
+                        </div>
+                    </div>
+
+                    <div class="answers-section" id="answersSection">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🤖</div>
+                            <h3>Ready to help!</h3>
+                            <p>Ask me anything about your uploaded document. I'll analyze the content and provide detailed answers.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let pdfText = '';
+        let currentPdfName = '';
+        let questionCount = 0;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            const fileInput = document.getElementById('fileInput');
+            const uploadArea = document.getElementById('uploadArea');
+            const questionInput = document.getElementById('questionInput');
+
+            // File input change handler
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // Drag and drop handlers
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
+            uploadArea.addEventListener('drop', handleDrop);
+
+            // Question input handler
+            questionInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    askQuestion();
+                }
+            });
+
+            // Set up PDF.js worker
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            document.getElementById('uploadArea').classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            document.getElementById('uploadArea').classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            document.getElementById('uploadArea').classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0 && files[0].type === 'application/pdf') {
+                handlePdfFile(files[0]);
+            } else {
+                showError('Please drop a valid PDF file.');
+            }
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file && file.type === 'application/pdf') {
+                handlePdfFile(file);
+            } else {
+                showError('Please select a valid PDF file.');
+            }
+        }
+
+        async function handlePdfFile(file) {
+            currentPdfName = file.name;
+            showLoading('Processing PDF...');
+
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument(arrayBuffer).promise;
+                
+                let fullText = '';
+                const totalPages = pdf.numPages;
+
+                // Extract text from all pages
+                for (let i = 1; i <= totalPages; i++) {
+                    const page = await pdf.getPage(i);
+                    const textContent = await page.getTextContent();
+                    const pageText = textContent.items.map(item => item.str).join(' ');
+                    fullText += pageText + '\n';
+                }
+
+                pdfText = fullText.trim();
+                
+                if (pdfText.length < 50) {
+                    throw new Error('The PDF appears to contain mostly images or very little text. Please try a text-based PDF.');
+                }
+
+                // Update UI
+                document.getElementById('docName').textContent = currentPdfName;
+                document.getElementById('docStats').textContent = `Pages: ${totalPages} | Extracted: ${pdfText.length.toLocaleString()} characters`;
+                
+                // Switch to Q&A mode
+                document.getElementById('uploadSection').classList.add('has-content');
+                document.getElementById('qaSection').classList.add('active');
+                
+                hideLoading();
+                
+                // Generate and show contextual suggestions
+                generateContextualSuggestions();
+                
+            } catch (error) {
+                console.error('Error processing PDF:', error);
+                showError(`Failed to process PDF: ${error.message}`);
+                hideLoading();
+            }
+        }
+
+        function generateContextualSuggestions() {
+            const suggestions = [
+                'What are the main topics covered in this document?',
+                'Can you summarize the key points?',
+                'What are the important definitions mentioned?',
+                'Create practice questions from this content',
+                'Explain the most complex concepts in simple terms',
+                'What should I focus on while studying this material?'
+            ];
+
+            const suggestionChips = document.querySelector('.suggestion-chips');
+            suggestionChips.innerHTML = '';
+            
+            suggestions.forEach(suggestion => {
+                const chip = document.createElement('button');
+                chip.className = 'suggestion-chip';
+                chip.textContent = suggestion.length > 30 ? suggestion.substring(0, 30) + '...' : suggestion;
+                chip.onclick = () => askSuggested(suggestion);
+                suggestionChips.appendChild(chip);
+            });
+        }
+
+        function askSuggested(question) {
+            document.getElementById('questionInput').value = question;
+            askQuestion();
+        }
+
+        async function askQuestion() {
+            const questionInput = document.getElementById('questionInput');
+            const question = questionInput.value.trim();
+            
+            if (!question) {
+                showError('Please enter a question.');
+                return;
+            }
+
+            if (!pdfText) {
+                showError('Please upload a PDF first.');
+                return;
+            }
+
+            // Clear empty state
+            const emptyState = document.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.style.display = 'none';
+            }
+
+            // Show loading for this question
+            const answersSection = document.getElementById('answersSection');
+            const questionId = `question-${++questionCount}`;
+            
+            const questionElement = createQuestionElement(questionId, question);
+            answersSection.appendChild(questionElement);
+            
+            // Clear input
+            questionInput.value = '';
+            
+            // Scroll to new question
+            questionElement.scrollIntoView({ behavior: 'smooth' });
+            
+            try {
+                // Simulate AI processing with enhanced logic
+                const answer = await generateAnswer(question, pdfText);
+                const confidence = calculateConfidence(question, answer, pdfText);
+                
+                updateAnswerElement(questionId, answer, confidence);
+                
+            } catch (error) {
+                console.error('Error generating answer:', error);
+                updateAnswerElement(questionId, 'Sorry, I encountered an error while processing your question. Please try again.', 0);
+            }
+        }
+
+        function createQuestionElement(id, question) {
+            const div = document.createElement('div');
+            div.className = 'answer-item';
+            div.id = id;
+            div.innerHTML = `
+                <div class="question">Q: ${question}</div>
+                <div class="answer">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <span>Analyzing document and generating answer...</span>
+                    </div>
+                </div>
+            `;
+            return div;
+        }
+
+        function updateAnswerElement(id, answer, confidence) {
+            const element = document.getElementById(id);
+            const answerDiv = element.querySelector('.answer');
+            
+            answerDiv.innerHTML = `
+                ${answer}
+                <div class="confidence-score">
+                    Confidence: ${Math.round(confidence)}%
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${confidence}%"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function generateAnswer(question, context) {
+            // Simulate processing time
+            await new Promise(resolve => setTimeout(resolve, 1500 + Math.random() * 1000));
+            
+            // Enhanced answer generation logic
+            const lowerQuestion = question.toLowerCase();
+            const lowerContext = context.toLowerCase();
+            
+            // Question type detection
+            if (lowerQuestion.includes('summary') || lowerQuestion.includes('summarize')) {
+                return generateSummary(context);
+            } else if (lowerQuestion.includes('main topic') || lowerQuestion.includes('key point')) {
+                return extractMainTopics(context);
+            } else if (lowerQuestion.includes('definition') || lowerQuestion.includes('what is') || lowerQuestion.includes('what are')) {
+                return extractDefinitions(question, context);
+            } else if (lowerQuestion.includes('practice question') || lowerQuestion.includes('quiz') || lowerQuestion.includes('test')) {
+                return generatePracticeQuestions(context);
+            } else if (lowerQuestion.includes('explain') || lowerQuestion.includes('how')) {
+                return generateExplanation(question, context);
+            } else {
+                return generateContextualAnswer(question, context);
+            }
+        }
+
+        function generateSummary(context) {
+            const sentences = context.split(/[.!?]+/).filter(s => s.trim().length > 20);
+            const keySentences = sentences.slice(0, Math.min(5, sentences.length));
+            
+            return `
+                <strong>Document Summary:</strong><br><br>
+                This document covers several important topics. Here are the key points:<br><br>
+                ${keySentences.map((sentence, index) => 
+                    `${index + 1}. ${sentence.trim()}.`
+                ).join('<br><br>')}
+                <br><br>
+                <em>Note: This summary is based on the most prominent content in your document.</em>
+            `;
+        }
+
+        function extractMainTopics(context) {
+            // Simple topic extraction based on repeated important terms
+            const words = context.toLowerCase().split(/\W+/);
+            const importantWords = words.filter(word => word.length > 6 && !isCommonWord(word));
+            const wordCount = {};
+            
+            importantWords.forEach(word => {
+                wordCount[word] = (wordCount[word] || 0) + 1;
+            });
+            
+            const sortedWords = Object.entries(wordCount)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 8);
+            
+            return `
+                <strong>Main Topics Identified:</strong><br><br>
+                Based on my analysis of your document, here are the key topics covered:<br><br>
+                ${sortedWords.map(([word, count], index) => 
+                    `${index + 1}. <strong>${capitalize(word)}</strong> (mentioned ${count} times)`
+                ).join('<br>')}
+                <br><br>
+                <em>These topics were identified based on frequency and context within your document.</em>
+            `;
+        }
+
+        function generatePracticeQuestions(context) {
+            const sentences = context.split(/[.!?]+/).filter(s => s.trim().length > 30);
+            const questions = [];
+            
+            // Generate different types of questions
+            questions.push("What are the main concepts discussed in this material?");
+            questions.push("How would you explain the key ideas to someone unfamiliar with the topic?");
+            questions.push("What are the most important takeaways from this content?");
+            questions.push("How do the different concepts relate to each other?");
+            questions.push("What practical applications can you identify from this material?");
+            
+            return `
+                <strong>Practice Questions:</strong><br><br>
+                Here are some study questions based on your document:<br><br>
+                ${questions.map((q, index) => 
+                    `<strong>${index + 1}.</strong> ${q}`
+                ).join('<br><br>')}
+                <br><br>
+                <em>Try answering these questions to test your understanding of the material!</em>
+            `;
+        }
+
+        function generateExplanation(question, context) {
+            // Extract relevant portions of context
+            const questionWords = question.toLowerCase().split(/\W+/).filter(word => word.length > 3);
+            const contextSentences = context.split(/[.!?]+/);
+            
+            const relevantSentences = contextSentences.filter(sentence => {
+                const sentenceLower = sentence.toLowerCase();
+                return questionWords.some(word => sentenceLower.includes(word));
+            }).slice(0, 3);
+            
+            if (relevantSentences.length > 0) {
+                return `
+                    <strong>Explanation:</strong><br><br>
+                    Based on your document, here's what I found relevant to your question:<br><br>
+                    ${relevantSentences.map(sentence => `• ${sentence.trim()}.`).join('<br><br>')}
+                    <br><br>
+                    <em>This explanation is derived from the content most relevant to your question.</em>
+                `;
+            } else {
+                return generateContextualAnswer(question, context);
+            }
+        }
+
+        function generateContextualAnswer(question, context) {
+            const contextPreview = context.substring(0, 500) + (context.length > 500 ? '...' : '');
+            
+            return `
+                <strong>Answer based on your document:</strong><br><br>
+                I've analyzed your question in the context of your uploaded document. While I can see the content discusses various topics, 
+                let me provide you with the most relevant information I can extract:<br><br>
+                <div style="background: #f0f8ff; padding: 15px; border-radius: 8px; border-left: 4px solid #4facfe;">
+                    ${contextPreview}
+                </div>
+                <br>
+                For more specific answers, try asking about particular topics, concepts, or sections mentioned in your document. 
+                You can also ask for summaries, definitions, or practice questions!
+            `;
+        }
+
+        function extractDefinitions(question, context) {
+            const sentences = context.split(/[.!?]+/);
+            const definitionSentences = sentences.filter(sentence => {
+                const lower = sentence.toLowerCase();
+                return lower.includes('is defined as') || 
+                       lower.includes('refers to') || 
+                       lower.includes('means') || 
+                       lower.includes('is the') ||
+                       lower.includes('are the') ||
+                       (lower.includes('is') && lower.length < 200);
+            }).slice(0, 5);
+            
+            if (definitionSentences.length > 0) {
+                return `
+                    <strong>Definitions found in your document:</strong><br><br>
+                    ${definitionSentences.map((sentence, index) => 
+                        `${index + 1}. ${sentence.trim()}.`
+                    ).join('<br><br>')}
+                    <br><br>
+                    <em>These definitions were extracted from your document content.</em>
+                `;
+            } else {
+                return "I couldn't find specific definitions in the standard format. Try asking about specific terms or concepts mentioned in your document.";
+            }
+        }
+
+        function calculateConfidence(question, answer, context) {
+            // Simple confidence calculation based on various factors
+            let confidence = 70; // Base confidence
+            
+            const questionWords = question.toLowerCase().split(/\W+/).filter(word => word.length > 3);
+            const contextLower = context.toLowerCase();
+            
+            // Increase confidence if question words appear in context
+            const matchingWords = questionWords.filter(word => contextLower.includes(word));
+            confidence += (matchingWords.length / questionWords.length) * 20;
+            
+            // Adjust based on answer length and specificity
+            if (answer.length > 200) confidence += 5;
+            if (answer.includes('Based on your document')) confidence += 10;
+            if (answer.includes("I couldn't find")) confidence -= 30;
+            
+            return Math.max(10, Math.min(95, confidence));
+        }
+
+        function isCommonWord(word) {
+            const commonWords = ['the', 'and', 'that', 'have', 'for', 'not', 'with', 'you', 'this', 'but', 'his', 'from', 'they', 'she', 'her', 'been', 'than', 'its', 'were', 'said', 'each', 'which', 'their', 'time', 'will', 'about', 'would', 'there', 'could', 'other', 'after', 'first', 'well', 'many', 'some', 'what', 'these', 'may', 'where', 'much', 'has', 'through', 'when', 'them', 'such', 'being', 'now'];
+            return commonWords.includes(word);
+        }
+
+        function capitalize(word) {
+            return word.charAt(0).toUpperCase() + word.slice(1);
+        }
+
+        function clearQuestions() {
+            const answersSection = document.getElementById('answersSection');
+            answersSection.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon">🤖</div>
+                    <h3>Ready to help!</h3>
+                    <p>Ask me anything about your uploaded document. I'll analyze the content and provide detailed answers.</p>
+                </div>
+            `;
+            questionCount = 0;
+        }
+
+        function resetApp() {
+            // Reset all variables
+            pdfText = '';
+            currentPdfName = '';
+            questionCount = 0;
+            
+            // Reset UI
+            document.getElementById('uploadSection').classList.remove('has-content');
+            document.getElementById('qaSection').classList.remove('active');
+            document.getElementById('fileInput').value = '';
+            
+            clearQuestions();
+        }
+
+        function showLoading(message) {
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.innerHTML = `
+                <div class="loading" style="justify-content: center; font-size: 1.1em;">
+                    <div class="spinner"></div>
+                    <span>${message}</span>
+                </div>
+            `;
+        }
+
+        function hideLoading() {
+            const uploadArea = document.getElementById('uploadArea');
+            uploadArea.innerHTML = `
+                <div class="upload-icon">📄</div>
+                <div class="upload-text">
+                    <h3>Upload Your Study Material</h3>
+                    <p>Drag and drop your PDF file here, or click to browse</p>
+                    <button class="btn" onclick="document.getElementById('fileInput').click()">
+                        Choose PDF File
+                    </button>
+                </div>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf">
+            `;
+            
+            // Re-attach event listeners
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        }
+
+        function showError(message) {
+            const uploadArea = document.getElementById('uploadArea');
+            const currentContent = uploadArea.innerHTML;
+            
+            uploadArea.innerHTML = `
+                <div class="error-message">${message}</div>
+                ${currentContent}
+            `;
+            
+            // Remove error message after 5 seconds
+            setTimeout(() => {
+                const errorMsg = uploadArea.querySelector('.error-message');
+                if (errorMsg) {
+                    errorMsg.remove();
+                }
+            }, 5000);
+        }
+
+        // Enhanced keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + U for upload
+            if ((e.ctrlKey || e.metaKey) && e.key === 'u') {
+                e.preventDefault();
+                if (!document.getElementById('qaSection').classList.contains('active')) {
+                    document.getElementById('fileInput').click();
+                }
+            }
+            
+            // Ctrl/Cmd + R for reset (when Q&A is active)
+            if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+                if (document.getElementById('qaSection').classList.contains('active')) {
+                    e.preventDefault();
+                    resetApp();
+                }
+            }
+        });
+
+        // Add some educational tips
+        function showRandomTip() {
+            const tips = [
+                "💡 Tip: Ask specific questions to get more detailed answers!",
+                "📖 Tip: Try asking for summaries of different sections.",
+                "🎯 Tip: Request practice questions to test your knowledge.",
+                "🔍 Tip: Ask about definitions and key concepts.",
+                "✨ Tip: Use 'explain' to get detailed explanations of complex topics."
+            ];
+            
+            const randomTip = tips[Math.floor(Math.random() * tips.length)];
+            console.log(randomTip);
+        }
+
+        // Show tip every 2 minutes when app is active
+        setInterval(() => {
+            if (document.getElementById('qaSection').classList.contains('active')) {
+                showRandomTip();
+            }
+        }, 120000);
+    </script>
+</body>
+</html>
